@@ -1,0 +1,61 @@
+# Fast checks on every PR and push to main: kit/tools/check.sh.
+# No suites.conf: kit tests + every KIT_CHECKS line, as before.
+# suites.conf at the repo root: always suites plus the owners of the changed files. Push to main, a v* tag, or a manual run: every suite.
+# Make `tests` a required check on main.
+# Runs on GitHub-hosted ubuntu-latest by default. Private repo with the Actions variable KIT_MAC_RUNNER
+# (set by kit/ops/setup_mac_runner.sh register): the `where` job (a few seconds, GitHub-hosted) sends `tests`
+# to your self-hosted runner when it is online, else to GitHub-hosted. Needs the repo secret
+# KIT_RUNNER_STATUS_TOKEN (fine-grained, this repo, Administration: read); without it, GitHub-hosted.
+# A PR with the `ci-on-github` label, a fork PR, or a public repo runs on GitHub-hosted.
+# check.sh runs in a light lane (kit/tools/lane.sh) so the job queues with other runs on a shared machine and
+# shows on the QA dashboard.
+# No `git config --global`: on a self-hosted machine that would change the owner's git identity.
+name: tests
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]   # labeled: adding ci-on-github re-runs
+  push:
+    branches: [main]
+    tags: ['v*']   # release tag: check.sh runs every suite
+  workflow_dispatch:   # manual run: every suite
+jobs:
+  where:   # skipped (no billed minute) unless the repo is private and KIT_MAC_RUNNER is set
+    if: ${{ github.event.repository.private && vars.KIT_MAC_RUNNER != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      runs_on: ${{ steps.pick.outputs.runs_on }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: kit/tools
+      - id: pick
+        env:
+          KIT_MAC_RUNNER: ${{ vars.KIT_MAC_RUNNER }}
+          KIT_RUNNER_STATUS_TOKEN: ${{ secrets.KIT_RUNNER_STATUS_TOKEN }}
+          CI_RUNNER_PRIVATE: ${{ github.event.repository.private }}
+          CI_RUNNER_REPO: ${{ github.repository }}
+          CI_RUNNER_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          CI_RUNNER_ON_GITHUB: ${{ contains(github.event.pull_request.labels.*.name, 'ci-on-github') }}
+        run: kit/tools/ci_runner.sh pick
+  tests:
+    needs: where
+    if: ${{ !cancelled() }}   # where skipped or failed: GitHub-hosted
+    runs-on: ${{ needs.where.outputs.runs_on && fromJSON(needs.where.outputs.runs_on) || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    env:
+      GIT_AUTHOR_NAME: ci
+      GIT_AUTHOR_EMAIL: ci@example.com
+      GIT_COMMITTER_NAME: ci
+      GIT_COMMITTER_EMAIL: ci@example.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: kit/tools/lane.sh light -- python3 kit/tools/scan_secrets.py --all
+      - run: touch CLAUDE.local.md && kit/tools/lane.sh light -- kit/tools/check.sh
+        env:
+          CI_SUITES_EVENT: ${{ github.event_name }}
+          CI_SUITES_REF: ${{ github.ref }}
+          CI_SUITES_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_SUITES_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
