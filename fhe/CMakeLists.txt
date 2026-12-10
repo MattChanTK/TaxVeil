@@ -15,6 +15,6 @@ foreach(prefix IN LISTS CMAKE_PREFIX_PATH)
 endforeach()
 
 foreach(program keygen encrypt server decrypt)
-  add_executable(taxveil_${program} ${program}.cpp)
-  target_link_libraries(taxveil_${program} PRIVATE Niobium::niobium_fhetch)
+  add_executable(blindquote_${program} ${program}.cpp)
+  target_link_libraries(blindquote_${program} PRIVATE Niobium::niobium_fhetch)
 endforeach()

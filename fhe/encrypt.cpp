@@ -2,33 +2,33 @@
 //
 // Shopper side. Encrypts the packed slot vector [x | x | x | 0x8] (32 numbers, one per line,
 // written by blindquote/shopper.py) into ct_x.bin. Refuses anything outside the input box.
-// Usage: taxveil_encrypt <client_home> <packed_slots.txt>
+// Usage: blindquote_encrypt <client_home> <packed_slots.txt>
 #include "common.hpp"
 
 #include <iostream>
 
 int main(int argc, char* argv[]) {
     if (argc != 3) {
-        std::cerr << "usage: taxveil_encrypt <client_home> <packed_slots.txt>\n";
+        std::cerr << "usage: blindquote_encrypt <client_home> <packed_slots.txt>\n";
         return 2;
     }
     const std::filesystem::path home = argv[1];
-    const auto slots = taxveil::read_numbers(argv[2]);
-    if (slots.size() != taxveil::kBatchSize) {
-        std::cerr << "encrypt: expected " << taxveil::kBatchSize << " slots, got " << slots.size() << "\n";
+    const auto slots = blindquote::read_numbers(argv[2]);
+    if (slots.size() != blindquote::kBatchSize) {
+        std::cerr << "encrypt: expected " << blindquote::kBatchSize << " slots, got " << slots.size() << "\n";
         return 3;
     }
     for (size_t k = 0; k < slots.size(); ++k) {
-        if (std::abs(slots[k]) > taxveil::kMaxAbsInputSlot) {
+        if (std::abs(slots[k]) > blindquote::kMaxAbsInputSlot) {
             std::cerr << "encrypt: slot " << k << " = " << slots[k] << " is outside the input box\n";
             return 3;
         }
     }
 
-    auto cc = taxveil::load<taxveil::CryptoContext<taxveil::DCRTPoly>>(home / "cc.bin");
-    auto public_key = taxveil::load<taxveil::PublicKey<taxveil::DCRTPoly>>(home / "pk.bin");
+    auto cc = blindquote::load<blindquote::CryptoContext<blindquote::DCRTPoly>>(home / "cc.bin");
+    auto public_key = blindquote::load<blindquote::PublicKey<blindquote::DCRTPoly>>(home / "pk.bin");
     auto ciphertext = cc->Encrypt(public_key, cc->MakeCKKSPackedPlaintext(slots));
-    taxveil::save(home / "ct_x.bin", ciphertext);
+    blindquote::save(home / "ct_x.bin", ciphertext);
     std::cout << "encrypt: " << slots.size() << " slots -> ct_x.bin\n";
     return 0;
 }

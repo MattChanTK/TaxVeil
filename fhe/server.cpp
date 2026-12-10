@@ -6,7 +6,7 @@
 // Reads cc.bin and ct_x.bin from <server_home>, the weights from --weights; writes ct_result.bin.
 // Holds no keys at all. Refuses to start if a secret key is present in its home.
 //
-// Usage: taxveil_server <server_home> --weights=<file> [--mask-seed=<n>] [--cpu | <niobium flags>]
+// Usage: blindquote_server <server_home> --weights=<file> [--mask-seed=<n>] [--cpu | <niobium flags>]
 //   --mask-seed  replayable mask for tests; omitted, the mask seed comes from std::random_device
 //   --cpu        plain OpenFHE on this machine, no trace
 //   (otherwise)  record a FHETCH trace with niobium::compiler() and replay it through fhetch_sim
@@ -52,7 +52,7 @@ ServerArguments parse_arguments(int argc, char* argv[]) {
     }
     if (arguments.home.empty() || arguments.weights_path.empty())
         throw std::runtime_error(
-            "usage: taxveil_server <server_home> --weights=<file> [--mask-seed=<n>] [--cpu | niobium flags]");
+            "usage: blindquote_server <server_home> --weights=<file> [--mask-seed=<n>] [--cpu | niobium flags]");
     arguments.niobium_argv.push_back(nullptr);
     return arguments;
 }
@@ -78,22 +78,22 @@ int main(int argc, char* argv[]) {
         niobium::compiler().set_build_info(__FILE__, __LINE__, __TIMESTAMP__);
     }
 
-    auto cc = taxveil::load<taxveil::CryptoContext<taxveil::DCRTPoly>>(home / "cc.bin");
-    auto x_packed = taxveil::load<taxveil::Ciphertext<taxveil::DCRTPoly>>(home / "ct_x.bin");
-    const auto packed_weights = taxveil::read_packed_weights(arguments.weights_path);
+    auto cc = blindquote::load<blindquote::CryptoContext<blindquote::DCRTPoly>>(home / "cc.bin");
+    auto x_packed = blindquote::load<blindquote::Ciphertext<blindquote::DCRTPoly>>(home / "ct_x.bin");
+    const auto packed_weights = blindquote::read_packed_weights(arguments.weights_path);
     const uint64_t mask_seed = arguments.has_mask_seed ? arguments.mask_seed : fresh_mask_seed();
-    const auto operands = taxveil::encode_operands(cc, packed_weights, taxveil::make_zero_sum_mask(mask_seed));
+    const auto operands = blindquote::encode_operands(cc, packed_weights, blindquote::make_zero_sum_mask(mask_seed));
 
     std::cout << "SIZE ct_x_bytes " << std::filesystem::file_size(home / "ct_x.bin") << "\n";
-    std::cout << "SIZE weights_plaintext_bytes " << taxveil::encoded_plaintext_bytes(operands.weights) << "\n";
-    std::cout << "SIZE mask_plaintext_bytes " << taxveil::encoded_plaintext_bytes(operands.mask) << "\n";
+    std::cout << "SIZE weights_plaintext_bytes " << blindquote::encoded_plaintext_bytes(operands.weights) << "\n";
+    std::cout << "SIZE mask_plaintext_bytes " << blindquote::encoded_plaintext_bytes(operands.mask) << "\n";
     std::cout << "server: mask " << (arguments.has_mask_seed ? "seeded (test)" : "fresh") << ", "
               << (arguments.cpu_mode ? "cpu" : "niobium trace") << "\n";
 
     const auto started = std::chrono::steady_clock::now();
-    taxveil::Ciphertext<taxveil::DCRTPoly> result;
+    blindquote::Ciphertext<blindquote::DCRTPoly> result;
     if (arguments.cpu_mode) {
-        result = taxveil::run_circuit(cc, x_packed, operands);
+        result = blindquote::run_circuit(cc, x_packed, operands);
     } else {
         niobium::Compiler::CacheParameters cache_parameters;
         cache_parameters.push_back({"workload", "blindquote"});
@@ -109,7 +109,7 @@ int main(int argc, char* argv[]) {
             const bool hollow = niobium::compiler().is_hollow_mode();
             niobium::compiler().enable_hollow_mode(hollow);
             niobium::compiler().start();
-            auto recorded = taxveil::run_circuit(cc, x_packed, operands);
+            auto recorded = blindquote::run_circuit(cc, x_packed, operands);
             niobium::compiler().probe("result", recorded);
             niobium::compiler().stop();
             niobium::compiler().enable_hollow_mode(false);
@@ -126,7 +126,7 @@ int main(int argc, char* argv[]) {
     const double kernel_seconds =
         std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
 
-    taxveil::save(home / "ct_result.bin", result);
+    blindquote::save(home / "ct_result.bin", result);
     std::cout << "SIZE ct_result_bytes " << std::filesystem::file_size(home / "ct_result.bin") << "\n";
     std::cout << "TIME server_kernel_seconds " << kernel_seconds << "\n";
     return 0;

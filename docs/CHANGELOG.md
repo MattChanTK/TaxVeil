@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, what was built, decisions, lessons, commit hashes. Older entries: `docs/changelog/`.
 
+## 2026-12-10 Rename internal taxveil names to blindquote
+- Binaries `taxveil_<program>` -> `blindquote_<program>` (CMake targets, usage strings, driver.py). C++ namespace `taxveil` -> `blindquote`.
+- AGENTS.md title and one-liner now BlindQuote; kit.env KIT_PROJECT="blindquote".
+- Kept KIT_PROTECTED_CHECKOUT on the old folder: check.sh refuses to run in the protected checkout, so pointing it at this clone would block checks here.
+
 ## 2026-12-10 BlindQuote keyless kernel
 - Pivot from TaxVeil to BlindQuote: blind term life quote. Shopper encrypts 8 scaled health inputs packed [x|x|x|0x8]; insurer multiplies by secret weights [w10|w20|w30|0x8] and adds a fresh zero-sum mask; shopper decrypts and sums each block of 8 to get eta per term, then premium = coverage/1000 * exp(eta)/12.
 - Keyless server: no rotation, relin or public key shipped; server refuses to start with sk.bin in its home.

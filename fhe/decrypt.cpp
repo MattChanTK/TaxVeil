@@ -3,7 +3,7 @@
 // Shopper side. Decrypts ct_result.bin and prints all 32 slots as
 //     RESULT v0 v1 ... v31
 // blindquote/shopper.py sums each block of 8 to get eta_10, eta_20, eta_30.
-// Usage: taxveil_decrypt <client_home>
+// Usage: blindquote_decrypt <client_home>
 #include "common.hpp"
 
 #include <iomanip>
@@ -12,22 +12,22 @@
 
 int main(int argc, char* argv[]) {
     if (argc != 2) {
-        std::cerr << "usage: taxveil_decrypt <client_home>\n";
+        std::cerr << "usage: blindquote_decrypt <client_home>\n";
         return 2;
     }
     const std::filesystem::path home = argv[1];
 
-    auto cc = taxveil::load<taxveil::CryptoContext<taxveil::DCRTPoly>>(home / "cc.bin");
-    auto secret_key = taxveil::load<taxveil::PrivateKey<taxveil::DCRTPoly>>(home / "sk.bin");
-    auto ciphertext = taxveil::load<taxveil::Ciphertext<taxveil::DCRTPoly>>(home / "ct_result.bin");
+    auto cc = blindquote::load<blindquote::CryptoContext<blindquote::DCRTPoly>>(home / "cc.bin");
+    auto secret_key = blindquote::load<blindquote::PrivateKey<blindquote::DCRTPoly>>(home / "sk.bin");
+    auto ciphertext = blindquote::load<blindquote::Ciphertext<blindquote::DCRTPoly>>(home / "ct_result.bin");
 
-    taxveil::Plaintext plaintext;
+    blindquote::Plaintext plaintext;
     cc->Decrypt(secret_key, ciphertext, &plaintext);
-    plaintext->SetLength(taxveil::kBatchSize);
+    plaintext->SetLength(blindquote::kBatchSize);
     const auto values = plaintext->GetRealPackedValue();
 
     std::cout << "RESULT" << std::setprecision(std::numeric_limits<double>::max_digits10);
-    for (uint32_t k = 0; k < taxveil::kBatchSize; ++k) std::cout << " " << values[k];
+    for (uint32_t k = 0; k < blindquote::kBatchSize; ++k) std::cout << " " << values[k];
     std::cout << "\n";
     return 0;
 }

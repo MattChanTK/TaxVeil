@@ -26,7 +26,7 @@
 #include "key/key-ser.h"
 #include "scheme/ckksrns/ckksrns-ser.h"
 
-namespace taxveil {
+namespace blindquote {
 
 using namespace lbcrypto;
 
@@ -157,4 +157,4 @@ inline Ciphertext<DCRTPoly> run_circuit(const CryptoContext<DCRTPoly>& cc,
     return cc->Compress(masked, 1);
 }
 
-}  // namespace taxveil
+}  // namespace blindquote

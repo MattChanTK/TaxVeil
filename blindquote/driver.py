@@ -104,7 +104,7 @@ class BlindQuoteFhe:
             raise RuntimeError(f"server home holds key files: {held}")
 
     def _binary(self, program: str) -> str:
-        path = self.build_dir / f"taxveil_{program}"
+        path = self.build_dir / f"blindquote_{program}"
         if not path.exists():
             raise FileNotFoundError(f"{path} not built; run ./run.sh first")
         return str(path)

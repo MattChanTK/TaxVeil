@@ -1,6 +1,6 @@
-# TaxVeil
+# BlindQuote
 
-Zero-knowledge privacy filter for an AI Virtual CPA: FHE (OpenFHE) on Niobium's Fog. Public repo.
+Blind term life insurance quote: FHE (OpenFHE) on Niobium's Fog. Public repo.
 Rules for every coding agent (Claude Code, Antigravity, Gemini CLI, Codex, Cursor…). Edit AGENTS.md only: `CLAUDE.md` is a symlink to it and `.gemini/settings.json` points Gemini CLI here (`kit/tools/agent_rules.sh --check`). No GEMINI.md: Antigravity would load it on top of this file.
 Shared tooling: `kit/` = dev-kit at the tag in `kit/VERSION` (see Kit below). Settings the tools read: `kit.env` (plus `kit.ios.env` for the iOS add-on). Secrets: git-ignored `.env.local` and `CLAUDE.local.md`, never committed.
 File map: docs/CODE_OVERVIEW.md and docs/code/ (keep updated when files change).
